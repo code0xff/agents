@@ -1,4 +1,5 @@
 import { motion } from 'motion/react'
+import { useDeferredValue, useMemo, useState } from 'react'
 import { Pagination, usePagination } from '../../components/Pagination'
 import { Badge, Panel } from '../../components/Panel'
 import { Stat } from '../../components/Stat'
@@ -142,9 +143,21 @@ const th = 'px-4 py-2 text-left font-mono text-[10px] font-normal tracking-[.035
 
 function Sellers({ m }: { m: Market }) {
   const { t, tag } = useT()
-  const paged = usePagination(m.sellers, useIsMobile() ? 6 : 10)
+  const [query, setQuery] = useState('')
+  const q = useDeferredValue(query.trim().toLowerCase())
+  // Rank stays the seller's place in the full list, so a filtered row still reads as "#37".
+  const ranked = useMemo(() => m.sellers.map((s, i) => ({ ...s, rank: i + 1 })), [m.sellers])
+  const shown = useMemo(() => q ? ranked.filter((s) => s.host.includes(q) || s.networks.some((n) => n.toLowerCase().includes(q))) : ranked, [ranked, q])
+  const paged = usePagination(shown, useIsMobile() ? 6 : 10, q)
   return (
     <Panel title={t('bz.sellers')} eyebrow={t('bz.sellersEyebrow', { n: m.sellers.length })}>
+      <div className="flex items-center gap-3 border-b border-ink-800 px-4 py-2.5 sm:px-5">
+        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)}
+          placeholder={t('bz.sellerSearch')} aria-label={t('bz.sellerSearch')}
+          className="min-w-0 flex-1 rounded-md border border-ink-800 bg-transparent px-2.5 py-1.5 font-mono text-[12px] text-ink-100 placeholder:text-ink-500 focus:border-ink-500 focus:outline-none" />
+        {q && <span className="shrink-0 font-mono text-[10px] text-ink-500 tabular-nums">{t('bz.sellerMatches', { n: shown.length })}</span>}
+      </div>
+      {q && shown.length === 0 && <p className="px-5 py-8 text-center font-mono text-xs text-ink-500">{t('bz.sellerNone')}</p>}
       <table className="w-full table-fixed border-collapse max-sm:block">
         <thead className="max-sm:hidden"><tr className="border-b border-ink-800">
           <th className={`${th} w-[34%]`}>{t('bz.col.host')}</th><th className={`${th} text-right`}>{t('bz.col.endpoints')}</th>
@@ -152,10 +165,10 @@ function Sellers({ m }: { m: Market }) {
           <th className={`${th} text-right`}>{t('bz.col.median')}</th><th className={th}>{t('bz.col.networks')}</th>
         </tr></thead>
         <tbody className="font-mono text-[12px] max-sm:block">
-          {paged.items.map((s, i) => (
+          {paged.items.map((s) => (
             <tr key={s.host} className="border-b border-ink-800/60 last:border-0 max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-3 max-sm:gap-y-0.5 max-sm:px-4 max-sm:py-2.5">
               <td className="truncate px-4 py-2 text-ink-100 max-sm:col-span-2 max-sm:p-0 sm:px-5">
-                <span className="mr-2 text-ink-500 tabular-nums">{paged.from + i}</span>{s.host}
+                <span className="mr-2 text-ink-500 tabular-nums">{s.rank}</span>{s.host}
               </td>
               <Cell label={t('bz.col.endpoints')}>{num(s.endpoints, tag)}</Cell>
               <Cell label={t('bz.col.calls')} strong>{compact(s.calls, tag)}</Cell>

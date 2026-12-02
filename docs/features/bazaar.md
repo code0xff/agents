@@ -18,7 +18,8 @@ The market file is not written when the read falls more than 2% short of `pagina
   of the top sellers (log/log, size = endpoints). Single series, ink scale only, hover readouts.
 - `BazaarPanel.tsx`: headline stats and top-10 concentration; price × demand (endpoint share
   against call share per band); networks; categories (labelled as an estimate); sellers table and
-  top endpoints, both paginated; daily trend; reading notes.
+  top endpoints, both paginated; the sellers table has a search box (host or network substring,
+  client-side over the 100 rows, rank kept from the full list); daily trend; reading notes.
 
 ## Not included
 No endpoint explorer: the catalog is tens of MB and would not suit mobile.
